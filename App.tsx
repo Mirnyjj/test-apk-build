@@ -185,7 +185,7 @@ function VehicleScreen() {
       <Text style={styles.connectDescription}>Профиль автомобиля и параметры подключения.</Text>
       <View style={styles.profileCard}>
         <Text style={styles.profileLabel}>МАРКА И МОДЕЛЬ</Text>
-        <Text style={styles.profileValue}>Hyundai Elantra</Text>
+        <Text style={styles.profileValue}>Skoda Octavia A5</Text>
         <View style={styles.systemDivider} />
         <Text style={styles.profileLabel}>ПОДКЛЮЧЕНИЕ</Text>
         <Text style={styles.profileValue}>Wi-Fi · локальная сеть</Text>
@@ -203,7 +203,8 @@ function VehicleScreen() {
 
 export default function App() {
   const [tab, setTab] = useState<Tab>("drive");
-  const [connected, setConnected] = useState(false);
+  const receiver = useTelemetryReceiver();
+  const connected = receiver.connected;
 
   return (
     <SafeAreaView style={styles.safeArea}>
