@@ -6,6 +6,7 @@ const MAX_BUFFER_LENGTH = 64 * 1024;
 
 type ReceiverOptions = {
   token: string;
+  host: string;
   onPacket: (packet: TelemetryPacket) => void;
   onClientChange?: (connected: boolean) => void;
 };
@@ -69,7 +70,7 @@ export function startTelemetryReceiver(options: ReceiverOptions): Promise<Teleme
       }
     });
 
-    server.listen({ host: "0.0.0.0", port: PORT }, () => {
+    server.listen({ host: options.host, port: PORT }, () => {
       settled = true;
       resolve({ port: PORT, close: () => server.close() });
     });
