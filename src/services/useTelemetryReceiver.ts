@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import * as Crypto from "expo-crypto";
 import { NetworkInfo } from "react-native-network-info";
 import { startTelemetryReceiver, type TelemetryReceiver } from "./receiver";
@@ -18,31 +18,11 @@ export function useTelemetryReceiver() {
   const [lastReceivedAt, setLastReceivedAt] = useState<number | null>(null);
   const [clientConnected, setClientConnected] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [clock, setClock] = useState(Date.now());
 
-  const start = useCallback(async () => {
-    let receiver: TelemetryReceiver | null = null;
-    try {
-      setState("starting");
-      setError(null);
-      const nextToken = createToken();
-      const address = await NetworkInfo.getIPV4Address();
-      setIpAddress(address && address !== "0.0.0.0" ? address : null);
-      setToken(nextToken);
-
-      receiver = await startTelemetryReceiver({
-        token: nextToken,
-        onPacket: (nextPacket) => {
-          setPacket(nextPacket);
-          setLastReceivedAt(Date.now());
-        },
-        onClientChange: setClientConnected,
-      });
-      setState("ready");
-    } catch (cause) {
-      receiver?.close();
-      setState("error");
-      setError(cause instanceof Error ? cause.message : "Не удалось запустить приёмник");
-    }
+  useEffect(() => {
+    const interval = setInterval(() => setClock(Date.now()), 1000);
+    return () => clearInterval(interval);
   }, []);
 
   useEffect(() => {
@@ -52,10 +32,16 @@ export function useTelemetryReceiver() {
     const run = async () => {
       try {
         const nextToken = createToken();
-        const address = await NetworkInfo.getIPV4Address();
-        if (cancelled) return;
-        setIpAddress(address && address !== "0.0.0.0" ? address : null);
         setToken(nextToken);
+
+        try {
+          const address = await NetworkInfo.getIPV4Address();
+          if (!cancelled) setIpAddress(address && address !== "0.0.0.0" ? address : null);
+        } catch {
+          if (!cancelled) setIpAddress(null);
+        }
+
+        if (cancelled) return;
         receiver = await startTelemetryReceiver({
           token: nextToken,
           onPacket: (nextPacket) => {
@@ -81,7 +67,7 @@ export function useTelemetryReceiver() {
     };
   }, []);
 
-  const isFresh = lastReceivedAt !== null && Date.now() - lastReceivedAt < 5000;
+  const connected = lastReceivedAt !== null && clock - lastReceivedAt < 5000;
   return {
     state,
     ipAddress,
@@ -90,8 +76,7 @@ export function useTelemetryReceiver() {
     packet,
     lastReceivedAt,
     clientConnected,
-    connected: isFresh,
+    connected,
     error,
-    restart: start,
   };
 }
