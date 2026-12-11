@@ -1,4 +1,4 @@
-import TcpSocket, { type Socket } from "react-native-tcp-socket";
+import TcpSocket from "react-native-tcp-socket";
 import type { TelemetryPacket } from "../domain/telemetry";
 
 type SendOptions = {
@@ -21,7 +21,7 @@ export function sendTelemetryPacket({
   return new Promise((resolve, reject) => {
     let settled = false;
     let responseBuffer = "";
-    let socket: Socket | undefined;
+    let socket: ReturnType<typeof TcpSocket.createConnection> | undefined;
 
     const finish = (error?: Error, ack?: Ack) => {
       if (settled) return;
@@ -34,7 +34,7 @@ export function sendTelemetryPacket({
     };
 
     const timeout = setTimeout(() => finish(new Error("Telemetry receiver timeout")), timeoutMs);
-    socket = TcpSocket.createConnection({ host, port, connectTimeout: timeoutMs });
+    socket = TcpSocket.createConnection({ host, port, connectTimeout: timeoutMs }, () => {});
     socket.on("connect", () => {
       socket?.write(JSON.stringify({ token, packet }) + "\n");
     });
