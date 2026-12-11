@@ -1,4 +1,4 @@
-import TcpSocket, { type Server, type Socket } from "react-native-tcp-socket";
+import TcpSocket from "react-native-tcp-socket";
 import { parseTelemetryPacket, type TelemetryPacket } from "../domain/telemetry";
 
 const PORT = 8765;
@@ -19,7 +19,7 @@ export type TelemetryReceiver = {
 export function startTelemetryReceiver(options: ReceiverOptions): Promise<TelemetryReceiver> {
   return new Promise((resolve, reject) => {
     let settled = false;
-    const server: Server = TcpSocket.createServer((socket: Socket) => {
+    const server = TcpSocket.createServer((socket) => {
       options.onClientChange?.(true);
       let buffer = "";
 
