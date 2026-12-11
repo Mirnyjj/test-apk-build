@@ -21,7 +21,7 @@ export function sendTelemetryPacket({
   return new Promise((resolve, reject) => {
     let settled = false;
     let responseBuffer = "";
-    let socket: Socket;
+    let socket: Socket | null = null;
 
     const finish = (error?: Error, ack?: Ack) => {
       if (settled) return;
