@@ -5,7 +5,7 @@
 1. Enable the phone's Android Wi-Fi hotspot manually.
 2. Connect the Android head unit to that hotspot.
 3. Keep Garage Link open on the phone. It starts a local TCP receiver on port `8765`.
-4. Copy the phone IP address and pairing token from the Wi-Fi screen into the head-unit companion client.
+4. Copy the phone IP address and pairing token from the Wi-Fi screen into the head-unit companion client. The receiver binds to that IP only, not to every network interface.
 5. The head-unit client sends one JSON message per line (NDJSON). The phone validates and renders the latest packet.
 
 No internet, SIM card, Bluetooth, or cloud service is required for the local link. Android may suspend the receiver when the app is backgrounded; background/foreground-service support is a later native Android task.
