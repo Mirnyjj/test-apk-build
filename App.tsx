@@ -157,7 +157,7 @@ function ConnectScreen({ receiver }: { receiver: ReturnType<typeof useTelemetryR
         {[
           ["01", "Включи точку доступа", "В настройках телефона активируй мобильную точку доступа Wi-Fi."],
           ["02", "Подключи магнитолу", "Выбери Wi-Fi сеть телефона на Android-магнитоле."],
-          ["03", "Запусти Garage Link", "Клиент на магнитоле найдёт телефон и начнёт передачу телеметрии."],
+          ["03", "Настрой клиент магнитолы", "Укажи IP и порт 8765 с этого экрана, затем введи ключ подключения."],
         ].map(([number, title, description]) => (
           <View style={styles.stepRow} key={number}>
             <Text style={styles.stepNumber}>{number}</Text>
