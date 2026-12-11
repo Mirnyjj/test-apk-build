@@ -1,0 +1,21 @@
+{
+  "expo": {
+    "name": "Garage Link",
+    "slug": "garage-link",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "android": {
+      "package": "com.mirnyjj.garagelink",
+      "versionCode": 1,
+      "permissions": [
+        "INTERNET",
+        "ACCESS_NETWORK_STATE",
+        "ACCESS_WIFI_STATE"
+      ]
+    },
+    "ios": {
+      "supportsTablet": false
+    }
+  }
+}
