@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useTelemetryReceiver } from "./src/services/useTelemetryReceiver";
 import {
   SafeAreaView,
   ScrollView,
@@ -66,7 +67,8 @@ function Header({ connected }: { connected: boolean }) {
   );
 }
 
-function Dashboard({ connected, onConnect }: { connected: boolean; onConnect: () => void }) {
+function Dashboard({ connected, onConnect, packet }: { connected: boolean; onConnect: () => void; packet: ReturnType<typeof useTelemetryReceiver>["packet"] }) {
+  const signals = packet?.signals;
   return (
     <>
       <View style={styles.heroCard}>
@@ -87,7 +89,7 @@ function Dashboard({ connected, onConnect }: { connected: boolean; onConnect: ()
         <View style={styles.heroBottom}>
           <View>
             <Text style={styles.heroMetaLabel}>АВТОМОБИЛЬ</Text>
-            <Text style={styles.heroMetaValue}>Hyundai Elantra</Text>
+            <Text style={styles.heroMetaValue}>Skoda Octavia A5</Text>
           </View>
           <TouchableOpacity style={styles.heroButton} onPress={onConnect} activeOpacity={0.8}>
             <Text style={styles.heroButtonText}>{connected ? "Подключено" : "Подключить"}</Text>
@@ -98,48 +100,58 @@ function Dashboard({ connected, onConnect }: { connected: boolean; onConnect: ()
 
       <View style={styles.sectionHeading}>
         <Text style={styles.sectionTitle}>Показатели</Text>
-        <Text style={styles.liveLabel}>● LIVE DATA</Text>
+        <Text style={styles.liveLabel}>{connected ? "● LIVE DATA" : "NO DATA"}</Text>
       </View>
       <View style={styles.metricsGrid}>
-        <MetricCard label="СКОРОСТЬ" value={connected ? "64" : "—"} unit="км/ч" detail="Текущая скорость" />
-        <MetricCard label="ОБОРОТЫ" value={connected ? "2.18" : "—"} unit="тыс. об/мин" detail="Двигатель" />
-        <MetricCard label="ТЕМПЕРАТУРА" value={connected ? "89" : "—"} unit="°C" detail="Охлаждающая жидкость" />
-        <MetricCard label="НАПРЯЖЕНИЕ" value={connected ? "14.2" : "—"} unit="В" detail="Бортовая сеть" />
+        <MetricCard label="СКОРОСТЬ" value={connected && signals?.speedKph !== undefined ? String(Math.round(signals.speedKph)) : "—"} unit="км/ч" detail="Текущая скорость" />
+        <MetricCard label="ОБОРОТЫ" value={connected && signals?.rpm !== undefined ? (signals.rpm / 1000).toFixed(2) : "—"} unit="тыс. об/мин" detail="Двигатель" />
+        <MetricCard label="ТЕМПЕРАТУРА" value={connected && signals?.coolantC !== undefined ? String(Math.round(signals.coolantC)) : "—"} unit="°C" detail="Охлаждающая жидкость" />
+        <MetricCard label="НАПРЯЖЕНИЕ" value={connected && signals?.batteryV !== undefined ? signals.batteryV.toFixed(1) : "—"} unit="В" detail="Бортовая сеть" />
       </View>
 
       <View style={styles.sectionHeading}>
         <Text style={styles.sectionTitle}>Состояние систем</Text>
-        <Text style={styles.demoLabel}>ДЕМО-ДАННЫЕ</Text>
+        <Text style={styles.demoLabel}>РЕАЛЬНЫЕ ДАННЫЕ</Text>
       </View>
       <View style={styles.systemCard}>
         <View style={styles.systemRow}>
           <View style={styles.systemIcon}><Text style={styles.systemIconText}>⌁</Text></View>
           <View style={styles.systemCopy}>
             <Text style={styles.systemTitle}>Двигатель</Text>
-            <Text style={styles.systemSub}>{connected ? "Работает · ошибок нет" : "Нет данных"}</Text>
+            <Text style={styles.systemSub}>{connected ? (signals?.dtcCodes?.length ? `Ошибки: ${signals.dtcCodes.join(", ")}` : "Данные получены") : "Нет данных"}</Text>
           </View>
-          <Text style={[styles.systemValue, connected && styles.goodText]}>{connected ? "НОРМА" : "—"}</Text>
+          <Text style={[styles.systemValue, connected && styles.goodText]}>{connected ? "ONLINE" : "—"}</Text>
         </View>
         <View style={styles.systemDivider} />
         <View style={styles.systemRow}>
           <View style={styles.systemIcon}><Text style={styles.systemIconText}>ϟ</Text></View>
           <View style={styles.systemCopy}>
             <Text style={styles.systemTitle}>Аккумулятор</Text>
-            <Text style={styles.systemSub}>{connected ? "Зарядка от генератора" : "Нет данных"}</Text>
+            <Text style={styles.systemSub}>{connected ? "Получено от магнитолы" : "Нет данных"}</Text>
           </View>
-          <Text style={[styles.systemValue, connected && styles.goodText]}>{connected ? "14.2 В" : "—"}</Text>
+          <Text style={[styles.systemValue, connected && styles.goodText]}>{connected && signals?.batteryV !== undefined ? `${signals.batteryV.toFixed(1)} В` : "—"}</Text>
         </View>
       </View>
-      <Text style={styles.disclaimer}>Пока отображаются демонстрационные значения. Реальные параметры появятся после подключения клиента на магнитоле.</Text>
+      <Text style={styles.disclaimer}>Показаны только параметры, фактически полученные от магнитолы. Отсутствующие сигналы отображаются прочерком.</Text>
     </>
   );
 }
 
-function ConnectScreen() {
+function ConnectScreen({ receiver }: { receiver: ReturnType<typeof useTelemetryReceiver> }) {
   return (
     <View style={styles.connectPage}>
       <View style={styles.connectIcon}><Text style={styles.connectIconText}>⌁</Text></View>
       <Text style={styles.connectTitle}>Соедини устройства</Text>
+      <View style={styles.profileCard}>
+        <Text style={styles.profileLabel}>ПРИЁМНИК</Text>
+        <Text style={styles.profileValue}>{receiver.state === "ready" ? "Запущен · TCP 8765" : receiver.state === "error" ? "Ошибка запуска" : "Запускается..."}</Text>
+        <Text style={styles.profileLabel}>АДРЕС ТЕЛЕФОНА</Text>
+        <Text selectable style={styles.profileValue}>{receiver.ipAddress ? `${receiver.ipAddress}:${receiver.port}` : "IP не определён — подключи телефон к точке доступа"}</Text>
+        <Text style={styles.profileLabel}>КЛЮЧ ПОДКЛЮЧЕНИЯ</Text>
+        <Text selectable style={styles.profileValue}>{receiver.token || "Генерируется..."}</Text>
+        {receiver.error ? <Text style={styles.stepDescription}>{receiver.error}</Text> : null}
+        <Text style={styles.stepDescription}>Клиент магнитолы должен отправлять JSON-пакеты с этим ключом, по одному пакету на строку.</Text>
+      </View>
       <Text style={styles.connectDescription}>Телефон создаёт Wi-Fi сеть. Магнитола подключается к ней и передаёт данные автомобиля напрямую — без интернета и облака.</Text>
       <View style={styles.stepsCard}>
         {[
@@ -199,8 +211,8 @@ export default function App() {
       <View style={styles.app}>
         <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
           <Header connected={connected} />
-          {tab === "drive" && <Dashboard connected={connected} onConnect={() => setTab("connect")} />}
-          {tab === "connect" && <ConnectScreen />}
+          {tab === "drive" && <Dashboard connected={connected} onConnect={() => setTab("connect")} packet={receiver.packet} />}
+          {tab === "connect" && <ConnectScreen receiver={receiver} />}
           {tab === "vehicle" && <VehicleScreen />}
         </ScrollView>
         <View style={styles.tabBar}>
