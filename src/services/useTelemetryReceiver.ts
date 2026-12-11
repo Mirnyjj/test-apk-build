@@ -34,16 +34,13 @@ export function useTelemetryReceiver() {
         const nextToken = createToken();
         setToken(nextToken);
 
-        try {
-          const address = await NetworkInfo.getIPV4Address();
-          if (!cancelled) setIpAddress(address && address !== "0.0.0.0" ? address : null);
-        } catch {
-          if (!cancelled) setIpAddress(null);
-        }
-
+        const address = await NetworkInfo.getIPV4Address();
+        if (!address || address === "0.0.0.0") throw new Error("Не удалось определить IP телефона. Включи точку доступа Wi-Fi и подключи к ней магнитолу.");
         if (cancelled) return;
+        setIpAddress(address);
         receiver = await startTelemetryReceiver({
           token: nextToken,
+          host: address,
           onPacket: (nextPacket) => {
             setPacket(nextPacket);
             setLastReceivedAt(Date.now());
